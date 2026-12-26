@@ -1,13 +1,18 @@
-# app-template（授業アプリのひな形）
+# 立体迷路
 
-新しいアプリはこのリポジトリをコピーして作ります。パソコンにファイルを置く必要はありません。
+階段や橋を上り下りして、星のゴールを目指す3D迷路ゲームです（全10面）。
 
-## 新しいアプリを作る
-- **Claude に頼む**: 「app-template から ○○ という新しいアプリを作って」
-- **自分で（スマホ可）**: このページの緑の「Use this template」→「Create a new repository」→ 名前を入れて作成 → Settings → Pages で `main` / `/(root)` を選んで保存
+遊ぶ: https://shigekoko1201-oss.github.io/rittai-meiro/
 
-## 外出先から直す（claude.ai/code）
-1. スマホやPCのブラウザで claude.ai/code を開く
-2. リポジトリを選んで、直したいことを書いて送る
-3. Claude が直してプルリクエストを作る
-4. 内容を確かめて「Merge」を押す → 数分で公開ページが新しくなる
+- パソコン: 矢印キーで進む、Q / E で視点を回す、Z で1手戻す、R で最初から
+- スマホ・タブレット: スワイプで進む、画面下のボタンで視点を回す・戻す
+
+## 直すとき
+`index.html` は自動で作られるファイルです。`src/` を直してから作り直します。
+
+1. `npm install`
+2. 面を直す・足すときは `src/levels.js`（記号の説明はファイルの先頭）
+3. `npm test`（全部の面がクリアできるか確かめる）
+4. `npm run build`（`index.html` ができる）
+
+3D表示に [Three.js](https://threejs.org/)（MITライセンス）を使っています。

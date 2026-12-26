@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>立体迷路</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#dfe9f5;color:#33294d;
+  font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Noto Sans JP",sans-serif;-webkit-user-select:none;user-select:none}
+#stage{position:fixed;inset:0;width:100%;height:100%;touch-action:none;background:linear-gradient(#cfe0f3,#f6ead9)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #33294d;outline-offset:3px}
+svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.bar{position:fixed;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;
+  padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+.bar>*{pointer-events:auto}
+#top{top:max(10px,env(safe-area-inset-top))}
+#bottom{bottom:max(16px,env(safe-area-inset-bottom));justify-content:center;gap:12px}
+.round{width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 0 #b9b3cc;flex:none}
+.round svg{width:24px;height:24px}
+.round:active{transform:translateY(2px);box-shadow:0 1px 0 #b9b3cc}
+.round:disabled{opacity:.45;cursor:default}
+#bottom .round{width:58px;height:58px}
+#bottom .round svg{width:28px;height:28px}
+#left svg,#right svg{stroke-width:1.8;width:36px;height:36px}#left{margin-right:auto}#right{margin-left:auto}
+#title{pointer-events:none;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+#level-no{font-size:28px}
+#level-name{font-size:15px}
+#info{margin-left:auto;display:flex;align-items:center;gap:8px;pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+#info svg{width:24px;height:24px}
+#key-a{color:#d8344f}#key-b{color:#2f6fd6}
+.pulse{animation:pulse 1.1s infinite}
+@keyframes pulse{50%{background:#ffd34d;transform:scale(1.1)}}
+#hint{position:fixed;right:14px;bottom:112px;pointer-events:none;background:#fff;border-radius:18px;padding:10px 16px}
+#hint .keys{display:grid;grid-template:repeat(2,30px)/repeat(3,30px);gap:4px}
+#hint i{font-style:normal;border:2px solid #33294d;border-radius:7px;display:grid;place-items:center;font-size:14px}
+#hint i:first-child{grid-column:2}
+#hint i:nth-child(2){grid-column:1}
+#hint .swipe{display:none;width:64px;height:48px}
+#hint .swipe g{animation:sw 1.4s infinite}
+@keyframes sw{0%{transform:translateX(-12px)}70%,100%{transform:translateX(12px)}}
+@media (pointer:coarse){#hint .keys{display:none}#hint .swipe{display:block}}
+.sheet{position:fixed;inset:0;background:#33294d99;display:grid;place-items:center;padding:16px;overflow:auto}
+.card{background:#fffaf2;border-radius:26px;padding:24px;width:min(460px,100%);text-align:center}
+.card h1,.card h2{margin:0;font-size:26px}
+.head{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-bottom:16px}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.cell{aspect-ratio:3/4;border-radius:14px;background:#7cc4a4;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.cell:nth-child(n+4){background:#f2c879}.cell:nth-child(n+7){background:#ee9a86}.cell:nth-child(n+10){background:#a9a0e0}
+.cell:disabled{background:#e4dfe8;color:#6d6585;cursor:default}
+.cell b{font-size:24px}
+.lock{width:18px;height:18px}
+.stars{display:flex}
+.star{width:16px;height:16px;fill:#fff8;stroke:#33294d;stroke-width:1.6}
+.star.on{fill:#ffc928}
+#clear-stars{display:flex;justify-content:center;gap:6px;margin:16px 0 10px}
+#clear-stars .star{width:64px;height:64px;fill:#ece5da;stroke-width:1.2}
+#clear-stars .star.on{fill:#ffc928}
+#clear-steps{margin:0 0 20px}
+.acts{display:flex;gap:10px;justify-content:center}
+.acts button{border-radius:16px;padding:13px 20px;background:#e9e3f0}
+.acts #next{background:#33294d;color:#fff}
+#clear{background:none;place-items:end center;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+#clear .card{box-shadow:0 10px 40px #33294d55}
+@media (max-width:380px){#level-name{display:none}.card{padding:18px}#grid{gap:7px}.star{width:13px;height:13px}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none;background:#ffd34d}#hint .swipe g{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 6 6.5.8-4.8 4.5 1.3 6.5L12 17.4l-5.8 3.2 1.3-6.5L2.7 9.6l6.5-.8z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 11h14v9H5zM8 11V8a4 4 0 018 0v3"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/></symbol>
+</svg>
+<canvas id="stage" aria-label="立体迷路の画面。矢印キーで進み、QとEで視点を回します"></canvas>
+<div class="bar" id="top">
+  <button class="round" id="menu" aria-label="面えらび"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
+  <div id="title"><b id="level-no">1</b><span id="level-name"></span></div>
+  <div id="info">
+    <svg id="key-a" viewBox="0 0 24 24" role="img" aria-label="赤い鍵" hidden><circle cx="12" cy="12" r="7" stroke-width="5"/></svg>
+    <svg id="key-b" viewBox="0 0 24 24" role="img" aria-label="青い鍵" hidden><path d="M12 2l7 10-7 10-7-10z" fill="currentColor"/></svg>
+    <span><b id="steps">0</b>歩</span>
+  </div>
+  <button class="round" id="mute" aria-label="音を消す" aria-pressed="false"><svg viewBox="0 0 24 24"><use id="mute-icon" href="#i-sound"/></svg></button>
+</div>
+<div id="hint" aria-hidden="true">
+  <div class="keys"><i>↑</i><i>←</i><i>↓</i><i>→</i></div>
+  <svg class="swipe" viewBox="0 0 64 48"><path d="M32 3v42M8 24h48M27 8l5-5 5 5M27 40l5 5 5-5M13 19l-5 5 5 5M51 19l5 5-5 5"/><g><circle cx="32" cy="24" r="8" fill="#ffc928"/></g></svg>
+</div>
+<div class="bar" id="bottom">
+  <button class="round" id="left" aria-label="視点を左へ回す" title="Q"><svg viewBox="0 0 24 24"><path d="M12 4l5 3v5l-5 3-5-3V7zM7 7l5 3 5-3M12 10v5M3 13c0 4 4 6.500 9 6.500s9-2.500 9-6.500M1 15.500L3 12.500l3 2"/></svg></button>
+  <button class="round" id="undo" aria-label="1手戻す" title="Z"><svg viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-2"/></svg></button>
+  <button class="round" id="reset" aria-label="最初から" title="R"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-9 7 9 7z"/></svg></button>
+  <button class="round" id="right" aria-label="視点を右へ回す" title="E"><svg viewBox="0 0 24 24"><path d="M12 4l5 3v5l-5 3-5-3V7zM7 7l5 3 5-3M12 10v5M3 13c0 4 4 6.500 9 6.500s9-2.500 9-6.500M18 14.500l3-2 2 3"/></svg></button>
+</div>
+<div class="sheet" id="select" role="dialog" aria-label="面えらび" hidden><div class="card">
+  <div class="head"><h1>立体迷路</h1><button class="round" id="close" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="grid"></div>
+</div></div>
+<div class="sheet" id="clear" role="dialog" aria-labelledby="clear-title" hidden><div class="card">
+  <h2 id="clear-title"></h2><div id="clear-stars"></div><p id="clear-steps"></p>
+  <div class="acts"><button id="retry">もう一度</button><button id="next">次の面へ</button></div>
+</div></div>
+<div class="sheet" id="error" hidden><div class="card">このブラウザでは3D表示が使えません。ChromeやSafari、Edgeの新しい版で開いてください。</div></div>
+<script>/*APP*/</script>
+</body>
+</html>
